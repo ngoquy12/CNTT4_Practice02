@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Document</title>
+  </head>
+  <body>
+    <!-- Form thêm mới/ cập nhật -->
+    <form id="form" style="display: none">
+      <input id="fullname" type="text" placeholder="Họ và tên" />
+      <div>
+        <input value="MALE" name="gender" type="radio" /> Nam
+        <input value="FEMALE" name="gender" type="radio" /> Nữ
+        <input checked value="OTHER" name="gender" type="radio" /> Khác
+      </div>
+      <div>
+        <input checked value="ACTIVE" name="status" type="radio" /> Đang hoạt
+        động <input value="INACTIVE" name="status" type="radio" /> Ngừng hoạt
+        động
+      </div>
+      <div>
+        <input id="date-birth" type="date" />
+      </div>
+      <button id="btn-close" type="button">Hủy</button>
+      <button id="btn-submit" type="submit">Thêm</button>
+    </form>
+
+    <br />
+
+    <!-- Tạo 1 table có các cột: Id, name, gender, status, function -->
+
+    <button id="btn-add">Thêm mới</button>
+    <br />
+    <table border="1">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Gender</th>
+          <th>Status</th>
+          <th>Date birth</th>
+          <th colspan="2">Function</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+
+    <script>
+      const mockData = [
+        {
+          id: 1,
+          name: "Nguyễn Văn A",
+          gender: "MALE",
+          status: "INACTIVE",
+          dateBirth: "2000-12-12",
+        },
+        {
+          id: 2,
+          name: "Nguyễn Văn B",
+          gender: "FEMALE",
+          status: "ACTIVE",
+          dateBirth: "1995-12-12",
+        },
+      ];
+
+      //   localStorage.setItem("users", JSON.stringify(mockData));
+
+      //   Lấy dữ liệu từ localStorage
+      const users = JSON.parse(localStorage.getItem("users")) || [];
+
+      //   Lấy ra danh sách sách phần tử HTML
+      const btnAddElement = document.querySelector("#btn-add");
+      const btnCloseElement = document.querySelector("#btn-close");
+      const formElement = document.querySelector("#form");
+      const fullNameElement = document.querySelector("#fullname");
+      const dateBirthElement = document.querySelector("#date-birth");
+      const genderElements = document.querySelectorAll("input[name=gender]");
+      const statusElements = document.querySelectorAll("input[name=status]");
+      const btnSubmitElement = document.querySelector("#btn-submit");
+
+      //   Các biến lưu trữ
+      let genderValue = "OTHER";
+      let statuaValue = "ACTIVE";
+      let indexEdit = null;
+
+      // Duyệt qua Nodelist giới tính
+      genderElements.forEach((gender) => {
+        // Lắng nghe sự kiện change khi người dùng chọn
+        gender.addEventListener("change", (event) => {
+          if (event.target.checked) {
+            // Gán lại giá trị cho biến genderValue
+            genderValue = event.target.value;
+          }
+        });
+      });
+
+      // Duyệt qua Nodelist trạng thái
+      statusElements.forEach((status) => {
+        // Lắng nghe sự kiện change khi người dùng chọn
+        status.addEventListener("change", (event) => {
+          if (event.target.checked) {
+            // Gán lại giá trị cho biến genderValue
+            statuaValue = event.target.value;
+          }
+        });
+      });
+
+      //   Lắng nghe sự kiện khi nhấn nút thêm mới
+      btnAddElement.addEventListener("click", () => {
+        // Cập nhật lại style cho form thành display: block
+        formElement.style.display = "block";
+      });
+
+      //   Lắng nghe sự kiện khi nhấn nút Hủy
+      btnCloseElement.addEventListener("click", () => {
+        // Cập nhật lại style cho form thành display: none
+        formElement.style.display = "none";
+      });
+
+      //  Các bước render dữ liệu ra ngoài giao diện
+      // 1. Lấy ra phần tử cha cần được render (tbody)
+      const tbodyElement = document.querySelector("#tbody");
+
+      //   Hàm render danh sách user
+      const renderUser = () => {
+        // 2. Duyệt mảng users (forEach())
+        let userHtml = "";
+        users.forEach((element, index) => {
+          // Cứ mỗi lần duyệt qua, sẽ tiến hành nối các chuỗi tr chứa dữ liệu
+          // 3. Fill giá trị của đổi tượng vào trong cấu trúc thẻ tr
+          // 4. Nối các chuỗi tr thành chuỗi HTML = số lượng phần tử của mảng
+          userHtml += `
+              <tr>
+                  <td>${element.id}</td>
+                  <td>${element.name}</td>
+                  <td>${element.gender === "MALE" ? "Nam" : element.gender === "FEMALE" ? "Nữ" : "Khác"}</td>
+                  <td>${element.status === "ACTIVE" ? "Đang hoạt động" : "Ngừng hoạt động"}</td>
+                  <td>${element.dateBirth ? element.dateBirth : "Chưa cập nhật"}</td>
+                  <td><button onclick="handleEdit(${index})">Sửa</button></td>
+                  <td><button onclick="handleDelete(${index})">Xóa</button></td>
+              </tr>
+         `;
+        });
+
+        // 5. Gán chuỗi HTML chứa dữ liệu vào thẻ cha (tbody)
+        tbodyElement.innerHTML = userHtml;
+      };
+
+      //   Xây dựng chức năng thêm mới
+      formElement.addEventListener("submit", (event) => {
+        // Ngăn chặn sự kiện load lại trang
+        event.preventDefault();
+
+        // 1. Lấy dữ liệu từ Form và validate
+
+        // 2. Gộp các thông tin thành đối tượng
+        const newUser = {
+          id: !indexEdit
+            ? Math.ceil(Math.random() * 1000000)
+            : users[indexEdit].id,
+          name: fullNameElement.value,
+          gender: genderValue,
+          status: statuaValue,
+          dateBirth: dateBirthElement.value,
+        };
+
+        // 3. Thêm phần tử vào trong mảng
+        if (indexEdit) {
+          // Tiến hành sửa
+          users[indexEdit] = newUser;
+        } else {
+          // Tiến hành thêm
+          users.unshift(newUser);
+        }
+
+        // 4. Lưu dữ liệu lên local
+        localStorage.setItem("users", JSON.stringify(users));
+
+        // 5. Render lại dữ liệu mới nhất
+        renderUser();
+
+        // 6. Đóng và reset Form
+        formElement.style.display = "none";
+
+        formElement.reset();
+      });
+
+      //   Hàm xóa user
+      const handleDelete = (index) => {
+        // 1. Xác nhân từ người dùng
+        const isConfirm = confirm(
+          `Bạn có chắc chắn muốn xóa người có tên là: ${users[index].name} không?`,
+        );
+
+        // 2. Kiểm tra xác nhận
+        if (isConfirm) {
+          // 3. Nếu xác nhận: Xóa phần tử khỏi mảng (splice())
+          users.splice(index, 1);
+
+          // 4. Lưu dữ liệu lên local
+          localStorage.setItem("users", JSON.stringify(users));
+
+          // 5. Render lại dữ liệu
+          renderUser();
+        }
+      };
+      renderUser();
+
+      //   Hàm thực hiện chức năng mở form, fill dữ liệu vào form
+      const handleEdit = (index) => {
+        //    Mở form
+        formElement.style.display = "block";
+
+        // Thay đổi tiêu đề của nút submit
+        btnSubmitElement.textContent = "Cập nhật";
+
+        // Cập nhật lại id cần sửa
+        indexEdit = index;
+
+        // Fill dữ liệu vào trong form
+        fullNameElement.value = users[index].name;
+        dateBirthElement.value = users[index].dateBirth;
+
+        //  Xử lý trường hợp input nào được checked
+        genderElements.forEach((gender) => {
+          // Checked chỉ có 2 trạng thái là true và false
+          // Để xác định input nào được checked thì phải kiểm tra:
+          // Nếu giá trị của người dùng (gender) bằng với giá trị của input (value)
+          gender.checked = users[index].gender === gender.value;
+        });
+
+        //  Xử lý trường hợp input nào được checked
+        statusElements.forEach((status) => {
+          status.checked = users[index].status === status.value;
+        });
+      };
+    </script>
+  </body>
+</html>
